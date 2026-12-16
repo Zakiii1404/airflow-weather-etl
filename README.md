@@ -146,8 +146,7 @@ The DAG creates a `weather_data` table and inserts:
 Query the table:
 
 ```bash
-docker compose exec postgres psql -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" \
-  -c "SELECT * FROM weather_data ORDER BY ts DESC;"
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT * FROM weather_data ORDER BY ts DESC;"'
 ```
 
 ## 06 — Screenshots

@@ -1,4 +1,4 @@
-version: '3'
+version: "3"
 services:
   postgres:
     image: postgres:13
@@ -13,10 +13,12 @@ services:
 
   airflow-webserver:
     image: apache/airflow:2.7.1
+    env_file:
+      - .env
     environment:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
-      AIRFLOW__CORE__FERNET_KEY: '2QCKN-xRp_iqRxI5kkC5HM8sZVA4ugRf_h7p4oA0xqY='
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY}
     depends_on:
       - postgres
     ports:
@@ -27,10 +29,12 @@ services:
 
   airflow-scheduler:
     image: apache/airflow:2.7.1
+    env_file:
+      - .env
     environment:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
-      AIRFLOW__CORE__FERNET_KEY: '2QCKN-xRp_iqRxI5kkC5HM8sZVA4ugRf_h7p4oA0xqY='
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY}
     depends_on:
       - postgres
     volumes:

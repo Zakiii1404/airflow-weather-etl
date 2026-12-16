@@ -1,84 +1,185 @@
-# 🌤️ Airflow Weather ETL
+<div align="center">
 
-## 📌 Giới thiệu
-Dự án này minh họa cách sử dụng **Apache Airflow** để xây dựng một pipeline **ETL (Extract - Transform - Load)**:  
-- **Extract**: Lấy dữ liệu thời tiết từ API OpenWeatherMap.  
-- **Transform**: Trích xuất các thông tin cần thiết như thành phố, nhiệt độ, mô tả thời tiết.  
-- **Load**: Lưu dữ liệu vào cơ sở dữ liệu **PostgreSQL**.  
+# ⚙ AIRFLOW WEATHER ETL
 
-Mục tiêu: Demo kỹ năng Data Engineering cơ bản với Airflow, Docker và Postgres.
+**A practical data pipeline workshop**
 
----
+[![Python](https://img.shields.io/badge/Python-242B2D?style=flat-square&logo=python&logoColor=C5A46D)](https://www.python.org/)
+[![Apache Airflow](https://img.shields.io/badge/Airflow-242B2D?style=flat-square&logo=apacheairflow&logoColor=C5A46D)](https://airflow.apache.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-242B2D?style=flat-square&logo=postgresql&logoColor=C5A46D)](https://www.postgresql.org/)
+[![Docker](https://img.shields.io/badge/Docker-242B2D?style=flat-square&logo=docker&logoColor=C5A46D)](https://www.docker.com/)
 
-## ⚙️ Công nghệ sử dụng
-- [Apache Airflow](https://airflow.apache.org/)  
-- [PostgreSQL](https://www.postgresql.org/)  
-- [Docker & Docker Compose](https://docs.docker.com/compose/)  
-- Python 3.x  
-- OpenWeatherMap API  
+*Extract · Transform · Load · Orchestrate*
+
+</div>
 
 ---
 
-## 🚀 Cách chạy project
+## 01 — Project overview
 
-### 1️⃣ Clone project
+This project demonstrates an end-to-end ETL workflow that collects current weather data from the OpenWeatherMap API, processes selected fields with Python, and stores the results in PostgreSQL.
+
+**Pipeline flow**
+
+`OpenWeatherMap API → Python extraction → Airflow DAG → PostgreSQL`
+
+The DAG is scheduled to run hourly.
+
+## 02 — Technology stack
+
+| Component | Purpose |
+|---|---|
+| Python | API requests and data transformation |
+| Apache Airflow | Workflow orchestration |
+| PostgreSQL | Persistent data storage |
+| Docker Compose | Local development environment |
+| OpenWeatherMap API | Weather data source |
+
+## 03 — Project structure
+
+```text
+airflow-weather-etl/
+├── dags/
+│   └── weather_dag.py
+├── images/
+│   ├── airflow_dag.jpg
+│   └── query_result.jpg
+├── .env.example
+├── .gitignore
+├── docker-compose.yaml
+└── README.md
+```
+
+## 04 — Run locally
+
+### Prerequisites
+
+- Docker Desktop with Docker Compose
+- An OpenWeatherMap API key
+
+### Step 1 — Clone the repository
+
 ```bash
 git clone https://github.com/Zakiii1404/airflow-weather-etl.git
 cd airflow-weather-etl
 ```
 
-### 2️⃣ Cấu hình API Key
-- Đăng ký tài khoản tại [OpenWeatherMap](https://openweathermap.org/api) để lấy **API_KEY**.  
-- Thay `API_KEY` trong file `dags/weather_dag.py` bằng key của bạn.
+### Step 2 — Configure environment variables
 
-### 3️⃣ Khởi chạy Docker
+Create your local environment file:
+
 ```bash
-docker-compose up -d
+cp .env.example .env
 ```
 
-### 4️⃣ Truy cập Airflow
-Mở trình duyệt và vào:  
-👉 [http://localhost:8080](http://localhost:8080)  
-Tài khoản mặc định:  
-- Username: `admin`  
-- Password: `admin`
+Edit `.env` and set:
+- `OPENWEATHER_API_KEY`: your own OpenWeatherMap API key.
+- `AIRFLOW_FERNET_KEY`: a Fernet key generated for this local Airflow instance.
 
-### 5️⃣ Trigger DAG
-- Vào tab **DAGs** trong Airflow UI.  
-- Bật `weather_api_dag`.  
-- Bấm **Trigger DAG** để chạy thử.  
+Generate a Fernet key with Python:
 
-### 6️⃣ Kiểm tra dữ liệu trong Postgres
 ```bash
-docker exec -it firstproject-postgres-1 psql -U airflow -d airflow
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
-Trong psql:
-```sql
-SELECT * FROM weather_data;
-## 📊 Kết quả
-Sau khi chạy pipeline, dữ liệu sẽ được lưu vào bảng `weather_data` với cấu trúc:
+Do not commit `.env`. It is excluded by `.gitignore`.
 
-| id | city            | temperature | description       | ts                       |
-|----|-----------------|-------------|------------------|--------------------------|
-| 1  | Ho Chi Minh City| 24.8        | overcast clouds  | 2025-09-22 10:35:02.372 |
+### Step 3 — Start the services
 
----
-## 📸 Screenshots
+```bash
+docker compose up -d
+```
 
-### DAG trong Airflow UI
+### Step 4 — Create an Airflow administrator
+
+After the webserver starts, create a local admin user:
+
+```bash
+docker compose exec airflow-webserver airflow users create \
+  --username admin \
+  --password change-this-local-password \
+  --firstname Local \
+  --lastname Admin \
+  --role Admin \
+  --email admin@example.com
+```
+
+Open [http://localhost:8080](http://localhost:8080) and sign in with the credentials you just created.
+
+### Step 5 — Configure the PostgreSQL connection
+
+In the Airflow UI, open **Admin → Connections** and add a connection with:
+
+| Field | Value |
+|---|---|
+| Connection Id | `postgre_weather` |
+| Connection Type | `Postgres` |
+| Host | `postgres` |
+| Database (Schema) | `airflow` |
+| Username | `airflow` |
+| Password | `airflow` |
+| Port | `5432` |
+
+These credentials are for this local demo only. Do not reuse them in a production environment.
+
+### Step 6 — Trigger the DAG
+
+1. Find `weather_api_dag` in the Airflow DAG list.
+2. Enable the DAG.
+3. Trigger it manually or wait for its hourly schedule.
+4. Check the task logs if a run fails.
+
+## 05 — Inspect the output
+
+The DAG creates a `weather_data` table and inserts:
+
+| Column | Description |
+|---|---|
+| `id` | Auto-incrementing record identifier |
+| `city` | City queried by the DAG |
+| `temperature` | Temperature in Celsius |
+| `description` | Weather description |
+| `ts` | Insert timestamp |
+
+Query the table:
+
+```bash
+docker compose exec postgres psql -U airflow -d airflow \
+  -c "SELECT * FROM weather_data ORDER BY ts DESC;"
+```
+
+## 06 — Screenshots
+
+### Airflow DAG
+
 ![Airflow DAG](images/airflow_dag.jpg)
 
-### Kết quả dữ liệu trong PostgreSQL
-![Query Result](images/query_result.jpg)
+### PostgreSQL query result
 
-## 📖 Học được gì từ project này?
-- Cách tạo DAG trong Airflow.  
-- Tích hợp Airflow với PostgreSQL bằng **PostgresHook** và **PostgresOperator**.  
-- Kỹ năng viết README, chuẩn bị project đưa lên GitHub portfolio.  
+![PostgreSQL query result](images/query_result.jpg)
+
+## 07 — What this project demonstrates
+
+- Building an Airflow DAG with task dependencies.
+- Calling an external REST API with Python.
+- Passing task output through Airflow XCom.
+- Loading records into PostgreSQL with `PostgresHook`.
+- Running a multi-service local environment with Docker Compose.
+- Keeping API credentials outside the source code.
+
+## 08 — Security notes
+
+- Keep real credentials in your local `.env` file only.
+- Never commit `.env` or paste API keys into source code.
+- The PostgreSQL credentials in this Compose file are intended only for local development.
+- If an API key has ever been committed to a public repository, revoke it and generate a replacement. Removing it from the latest code does not invalidate the old key.
 
 ---
 
-## ✨ Tác giả
-👨‍💻 Thực hiện bởi Phạm Hoàng Gia Bảo
-📅 Năm: 2025
+<div align="center">
+
+**Built by Phạm Hoàng Gia Bảo**
+
+*Workshop note · Data Engineering practice project*
+
+</div>

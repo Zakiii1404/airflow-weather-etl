@@ -88,6 +88,7 @@ Keep the Fernet key stable for this Airflow metadata database. Do not commit `.e
 ### Step 3 — Start the services
 
 ```bash
+docker compose run --rm airflow-webserver airflow db migrate
 docker compose up -d
 ```
 
